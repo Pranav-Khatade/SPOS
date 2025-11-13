@@ -1,0 +1,169 @@
+A3.c
+ #include <jni.h>
+ #include <stdio.h>
+ #include "A3.h"
+ JNIEXPORT jint JNICALL Java_A3_add(JNIEnv *env, jobject obj, jint a, jint b) {
+    jint result = a + b;
+    printf("\n%d + %d = %d\n", a, b, result);
+    return result; // Return the result
+ }
+ JNIEXPORT jint JNICALL Java_A3_sub(JNIEnv *env, jobject obj, jint a, jint b) {
+    jint result = a - b;
+    printf("\n%d - %d = %d\n", a, b, result);
+    return result; // Return the result
+ }
+ JNIEXPORT jint JNICALL Java_A3_mult(JNIEnv *env, jobject obj, jint a, jint b) {
+    jint result = a * b;
+    printf("\n%d * %d = %d\n", a, b, result);
+    return result; // Return the result
+ }
+ JNIEXPORT jint JNICALL Java_A3_div(JNIEnv *env, jobject obj, jint a, jint b) {
+    if (b == 0) {
+        printf("Error: Division by zero.\n");
+        return 0; // Return 0 or handle error appropriately
+    }
+    jint result = a / b;
+    printf("\n%d / %d = %d\n", a, b, result);
+    return result; // Return the result
+ }
+
+
+
+
+
+
+
+
+
+
+
+
+A3.java
+ import java.io.*;
+ import java.util.*;
+ 
+ class A3 {
+     static {
+         System.loadLibrary("A3");
+     }
+ 
+     private native int add(int a, int b);
+     private native int sub(int a, int b);
+     private native int mult(int a, int b);
+     private native int div(int a, int b);
+ 
+     public static void main(String[] args) {
+         Scanner sc = new Scanner(System.in);
+         int a, b, ch;
+ 
+         System.out.println("\nEnter value of a : ");
+         a = sc.nextInt();
+         System.out.println("\nEnter value of b : ");
+         b = sc.nextInt();
+ 
+         do {
+             System.out.println("\nENTER YOUR CHOICE : ");
+             ch = sc.nextInt();
+             switch (ch) {
+                 case 1:
+                     new A3().add(a, b);
+                     break;
+                 case 2:
+                     new A3().sub(a, b);
+                     break;
+                 case 3:
+                     new A3().mult(a, b);
+                     break;
+                 case 4:
+                     new A3().div(a, b);
+                     break;
+                 default:
+                     System.out.println("Your choice is wrong.");
+             }
+         } while (ch < 5);
+     }
+ }
+
+
+
+
+
+
+
+
+
+
+
+
+ 1. Go to your home folder
+cd ~
+
+2. Generate JNI header (A3.h)
+javac -h . /mnt/e/A3.java
+
+3. Copy C file
+cp /mnt/e/A3.c ~/
+
+4. Compile C into shared library
+gcc -shared -fPIC \
+-I/usr/lib/jvm/default-java/include \
+-I/usr/lib/jvm/default-java/include/linux \
+A3.c -o libA3.so
+
+5. Copy Java file
+cp /mnt/e/A3.java ~/
+
+6. Compile Java
+javac A3.java
+
+7. Run program (FINAL COMMAND)
+java -Djava.library.path=. A3
+
+⭐ FINAL RUNNING COMMAND (ONLY THIS TO EXECUTE PROGRAM)
+java -Djava.library.path=. A3
+
+
+
+
+
+
+
+
+
+
+
+
+The provided code demonstrates the use of the **Java Native Interface (JNI)**, a framework that allows code running in the **Java Virtual Machine (JVM)** to interact with and execute **native applications** and libraries written in languages like C or C++. 🌉
+
+---
+
+## 💡 Concept: Java Native Interface (JNI)
+
+The purpose of this program is to build a simple calculator where the user interface and method calls are handled in **Java** (`A3.java`), but the actual arithmetic logic is implemented in a separate **C library** (`A3.c`).
+
+### 1. The Java Side (`A3.java`)
+
+The Java code serves three main roles:
+
+* **Native Method Declaration:** The methods (`add`, `sub`, `mult`, `div`) are declared using the **`native`** keyword. This signals to the JVM that the method body is not in Java but must be found in an external, native library.
+* **Library Loading:** The `static` block with `System.loadLibrary("A3")` is executed once when the Java class is first loaded. This command directs the JVM to find and load the compiled **C library** (e.g., `A3.dll` or `libA3.so`) into memory so the native methods can be executed.
+* **User Interface and Call:** The `main` method prompts the user for two numbers (`a` and `b`) and presents a menu. When the user chooses an operation, the Java code makes a seemingly normal method call (`new A3().add(a, b)`), but this call is seamlessly redirected by the JNI layer to the corresponding C function.
+
+---
+
+## 2. The C Side (`A3.c`)
+
+The C code provides the low-level implementation of the arithmetic functions that the Java side calls.
+
+* **Function Naming Convention:** Each C function strictly adheres to the JNI naming standard: `Java_` + `ClassName` + `_MethodName`. For example, the Java method `add` in the class `A3` becomes the C function `Java_A3_add`.
+* **JNI Function Signature:** All JNI functions must accept specific parameters:
+    * `JNIEnv *env`: A pointer that gives the C code access to the JVM's environment functions (e.g., throwing exceptions back to Java).
+    * `jobject obj`: A reference to the Java object that called the function.
+    * **Input Parameters (`jint a`, `jint b`)**: The Java primitive types (`int`) are mapped to JNI primitive types (`jint`) for seamless data transfer.
+* **Execution and Return:**
+    * The C function performs the operation (e.g., `a + b`).
+    * It prints the result directly to the console using C's `printf`.
+    * It returns the result (a `jint`) back to the calling Java method, completing the cross-language call.
+* **Error Handling:** The `div` function includes simple **native error handling** by checking if the divisor (`b`) is zero, printing an error message, and preventing the program from crashing.
+
+In essence, JNI acts as a **bridge** between the type-safe, managed Java environment and the direct, unmanaged C execution environment.
